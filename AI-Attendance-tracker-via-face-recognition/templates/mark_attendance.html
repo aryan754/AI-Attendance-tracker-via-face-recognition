@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+
+{% block title %}Mark Attendance - AI Attendance Tracker{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Mark Your Attendance</h1>
+    <p>Show your face to the camera to mark attendance</p>
+</div>
+
+<div class="attendance-container">
+    <div class="camera-section-full">
+        <div class="video-container">
+            <video id="video" autoplay></video>
+            <canvas id="canvas" style="display: none;"></canvas>
+        </div>
+        <div id="camera-status" class="status-message"></div>
+
+        <div class="action-buttons">
+            <button id="markAttendanceBtn" class="btn btn-primary btn-large">✅ Mark Attendance</button>
+        </div>
+
+        <div id="result" class="result-box"></div>
+    </div>
+</div>
+
+<div class="instructions">
+    <h3>📋 Instructions</h3>
+    <ul>
+        <li>✓ Ensure your face is clearly visible</li>
+        <li>✓ Look directly at the camera</li>
+        <li>✓ Click "Mark Attendance" when ready</li>
+        <li>✓ System will recognize and mark your attendance automatically</li>
+        <li>⚠️ Duplicate attendance on the same day is prevented</li>
+    </ul>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const markBtn = document.getElementById('markAttendanceBtn');
+    const cameraStatus = document.getElementById('camera-status');
+    const resultBox = document.getElementById('result');
+
+    // Start webcam
+    async function startCamera() {
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({
+                video: { width: 640, height: 480 }
+            });
+            video.srcObject = stream;
+            cameraStatus.textContent = '✅ Camera ready - Position your face';
+            cameraStatus.className = 'status-message success';
+        } catch (err) {
+            console.error('Camera error:', err);
+            cameraStatus.textContent = '❌ Camera access denied. Please allow camera permission.';
+            cameraStatus.className = 'status-message error';
+            markBtn.disabled = true;
+        }
+    }
+
+    // Mark attendance
+    markBtn.addEventListener('click', async () => {
+        // Capture current frame
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(video, 0, 0);
+
+        const imageData = canvas.toDataURL('image/jpeg');
+
+        markBtn.disabled = true;
+        markBtn.textContent = '⏳ Processing...';
+
+        const formData = new FormData();
+        formData.append('image_data', imageData);
+
+        try {
+            const response = await fetch('/mark-attendance', {
+                method: 'POST',
+                body: formData
+            });
+
+            const data = await response.json();
+
+            if (data.success) {
+                showResult(
+                    `✅ ${data.message}\n\n` +
+                    `👤 Name: ${data.name}\n` +
+                    `🎓 Roll No: ${data.roll_no}\n` +
+                    `📊 Confidence: ${data.confidence}%`,
+                    'success'
+                );
+            } else {
+                showResult(data.message, 'error');
+            }
+
+            markBtn.disabled = false;
+            markBtn.textContent = '✅ Mark Attendance';
+        } catch (err) {
+            console.error('Attendance error:', err);
+            showResult('❌ Network error! Please try again.', 'error');
+            markBtn.disabled = false;
+            markBtn.textContent = '✅ Mark Attendance';
+        }
+    });
+
+    function showResult(msg, type) {
+        resultBox.textContent = msg;
+        resultBox.className = `result-box ${type}`;
+        resultBox.style.display = 'block';
+
+        // Auto-hide after 5 seconds
+        setTimeout(() => {
+            resultBox.style.display = 'none';
+        }, 5000);
+    }
+
+    // Start camera on page load
+    startCamera();
+</script>
+{% endblock %}

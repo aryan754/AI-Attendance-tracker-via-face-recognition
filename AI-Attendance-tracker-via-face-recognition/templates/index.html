@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}Home - AI Attendance Tracker{% endblock %}
+
+{% block content %}
+<div class="hero-section">
+    <h1 class="hero-title">Welcome to AI Attendance Tracker</h1>
+    <p class="hero-subtitle">Automated face recognition-based attendance system</p>
+
+    <div class="stats-container">
+        <div class="stat-card">
+            <div class="stat-number">{{ stats.total_records }}</div>
+            <div class="stat-label">Total Attendance Records</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number">{{ stats.unique_students }}</div>
+            <div class="stat-label">Registered Students</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number">{{ stats.dates_covered }}</div>
+            <div class="stat-label">Days Tracked</div>
+        </div>
+    </div>
+</div>
+
+<div class="features-section">
+    <h2 class="section-title">How It Works</h2>
+
+    <div class="features-grid">
+        <div class="feature-card">
+            <div class="feature-icon">📸</div>
+            <h3>1. Register Your Face</h3>
+            <p>Capture your face using webcam and register with your name and roll number</p>
+            <a href="/register" class="btn btn-primary">Register Now</a>
+        </div>
+
+        <div class="feature-card">
+            <div class="feature-icon">✅</div>
+            <h3>2. Mark Attendance</h3>
+            <p>Use face recognition to automatically mark your attendance - quick and contactless</p>
+            <a href="/mark-attendance" class="btn btn-primary">Mark Attendance</a>
+        </div>
+
+        <div class="feature-card">
+            <div class="feature-icon">📊</div>
+            <h3>3. View Records</h3>
+            <p>Check attendance records, view statistics, and filter by date</p>
+            <a href="/view-attendance" class="btn btn-primary">View Records</a>
+        </div>
+    </div>
+</div>
+
+<div class="info-section">
+    <h2 class="section-title">About This System</h2>
+    <div class="info-content">
+        <p><strong>Technology:</strong> Uses pre-trained face recognition models (dlib-based) for accurate face
+            detection and matching</p>
+        <p><strong>Privacy:</strong> All face data is stored locally and securely</p>
+        <p><strong>Accuracy:</strong> Advanced algorithms ensure high recognition accuracy</p>
+        <p><strong>Duplicate Prevention:</strong> System prevents marking attendance multiple times on the same day</p>
+    </div>
+</div>
+{% endblock %}

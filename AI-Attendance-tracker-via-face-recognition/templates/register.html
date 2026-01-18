@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+
+{% block title %}Register Face - AI Attendance Tracker{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Register Your Face</h1>
+    <p>Capture your face to register in the attendance system</p>
+</div>
+
+<div class="register-container">
+    <div class="camera-section">
+        <h3>Position Your Face</h3>
+        <div class="video-container">
+            <video id="video" autoplay></video>
+            <canvas id="canvas" style="display: none;"></canvas>
+        </div>
+        <div id="camera-status" class="status-message"></div>
+    </div>
+
+    <div class="form-section">
+        <h3>Enter Your Details</h3>
+        <form id="registerForm">
+            <div class="form-group">
+                <label for="name">Full Name *</label>
+                <input type="text" id="name" name="name" placeholder="Enter your name" required>
+            </div>
+
+            <div class="form-group">
+                <label for="roll_no">Roll Number *</label>
+                <input type="text" id="roll_no" name="roll_no" placeholder="Enter roll number" required>
+            </div>
+
+            <div class="form-actions">
+                <button type="button" id="captureBtn" class="btn btn-secondary">📸 Capture Face</button>
+                <button type="submit" id="submitBtn" class="btn btn-primary" disabled>✅ Register</button>
+            </div>
+
+            <div id="preview-section" style="display: none;">
+                <h4>Captured Image:</h4>
+                <img id="preview" alt="Face preview" class="face-preview">
+            </div>
+        </form>
+
+        <div id="message" class="message-box"></div>
+    </div>
+</div>
+
+<div class="instructions">
+    <h3>📋 Instructions</h3>
+    <ul>
+        <li>✓ Ensure good lighting for best results</li>
+        <li>✓ Position your face clearly in front of the camera</li>
+        <li>✓ Only one face should be visible</li>
+        <li>✓ Remove glasses or masks for better accuracy</li>
+        <li>✓ Look directly at the camera</li>
+    </ul>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const captureBtn = document.getElementById('captureBtn');
+    const submitBtn = document.getElementById('submitBtn');
+    const preview = document.getElementById('preview');
+    const previewSection = document.getElementById('preview-section');
+    const cameraStatus = document.getElementById('camera-status');
+    const messageBox = document.getElementById('message');
+
+    let capturedImage = null;
+
+    // Start webcam
+    async function startCamera() {
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({
+                video: { width: 640, height: 480 }
+            });
+            video.srcObject = stream;
+            cameraStatus.textContent = '✅ Camera ready';
+            cameraStatus.className = 'status-message success';
+        } catch (err) {
+            console.error('Camera error:', err);
+            cameraStatus.textContent = '❌ Camera access denied. Please allow camera permission.';
+            cameraStatus.className = 'status-message error';
+        }
+    }
+
+    // Capture image from video
+    captureBtn.addEventListener('click', () => {
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(video, 0, 0);
+
+        capturedImage = canvas.toDataURL('image/jpeg');
+        preview.src = capturedImage;
+        previewSection.style.display = 'block';
+        submitBtn.disabled = false;
+
+        showMessage('Face captured! Now fill the form and click Register.', 'success');
+    });
+
+    // Handle form submission
+    document.getElementById('registerForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        if (!capturedImage) {
+            showMessage('Please capture your face first!', 'error');
+            return;
+        }
+
+        const name = document.getElementById('name').value.trim();
+        const rollNo = document.getElementById('roll_no').value.trim();
+
+        if (!name || !rollNo) {
+            showMessage('Please fill all fields!', 'error');
+            return;
+        }
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = '⏳ Processing...';
+
+        const formData = new FormData();
+        formData.append('name', name);
+        formData.append('roll_no', rollNo);
+        formData.append('image_data', capturedImage);
+
+        try {
+            const response = await fetch('/register', {
+                method: 'POST',
+                body: formData
+            });
+
+            const data = await response.json();
+
+            if (data.success) {
+                showMessage(data.message, 'success');
+                // Reset form
+                setTimeout(() => {
+                    document.getElementById('registerForm').reset();
+                    previewSection.style.display = 'none';
+                    capturedImage = null;
+                    submitBtn.disabled = true;
+                    submitBtn.textContent = '✅ Register';
+                }, 2000);
+            } else {
+                showMessage(data.message, 'error');
+                submitBtn.disabled = false;
+                submitBtn.textContent = '✅ Register';
+            }
+        } catch (err) {
+            console.error('Registration error:', err);
+            showMessage('Network error! Please try again.', 'error');
+            submitBtn.disabled = false;
+            submitBtn.textContent = '✅ Register';
+        }
+    });
+
+    function showMessage(msg, type) {
+        messageBox.textContent = msg;
+        messageBox.className = `message-box ${type}`;
+        messageBox.style.display = 'block';
+    }
+
+    // Start camera on page load
+    startCamera();
+</script>
+{% endblock %}
